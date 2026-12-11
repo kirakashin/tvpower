@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>tvpower</AssemblyName>
+    <RootNamespace>TvPower.Cli</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\Core\Proto.cs;..\Core\Store.cs;..\Core\Tls.cs;..\Core\TvRemote.cs;..\Core\Pairing.cs;..\Core\Wol.cs;..\Core\Displays.cs" Link="Core\%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

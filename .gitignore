@@ -1,0 +1,12 @@
+bin/
+obj/
+# pairing keys, pinned TV certificates, logs, local settings
+*.pfx
+*.cer
+*.log
+*.log.1
+tvpower.conf
+code.txt
+*.tmp
+tv-mac.txt
+CLAUDE.local.md

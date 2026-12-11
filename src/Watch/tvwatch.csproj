@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>tvwatch</AssemblyName>
+    <RootNamespace>TvPower.Watch</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- No network code here: switching the TV runs tvpower.exe for the few seconds it takes. -->
+    <Compile Include="..\Core\Store.cs;..\Core\Displays.cs" Link="Core\%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Cli\tvpower.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>
