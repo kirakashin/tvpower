@@ -116,15 +116,19 @@ Exit codes: 0 done, 1 failed (worth retrying), 2 usage or tvpower.conf, 3 needs 
             using (var r = TvRemote.Connect(cfg, needApp: onlyIfPc))
             {
                 if (r.IsOn == wantOn) return "already " + (wantOn ? "on" : "off") + woke;
+                string note = "";
                 if (!wantOn && onlyIfPc)
                 {
                     // Without the app in front it is unknown whether the PC is on screen: fail, so tvwatch retries.
                     if (r.CurrentApp.Length == 0) throw new IOException("the TV did not report the app in front");
-                    if (r.CurrentApp != cfg.PcApp) return $"left on: {r.CurrentApp} is in front";
+                    // Remote Service 7.1 (seen 2026-12-14) reports itself instead of the app in front. The layout
+                    // left the TV, so switch off rather than leave it on forever.
+                    if (r.CurrentApp == TvRemote.RemoteServiceApp) note = " (app in front unknown: the TV reports only its remote service)";
+                    else if (r.CurrentApp != cfg.PcApp) return $"left on: {r.CurrentApp} is in front";
                 }
                 r.SendKey(TvRemote.KeyPower);
                 Thread.Sleep(1000);
-                return "sent POWER to switch " + (wantOn ? "on" : "off") + woke;
+                return "sent POWER to switch " + (wantOn ? "on" : "off") + woke + note;
             }
         }
 

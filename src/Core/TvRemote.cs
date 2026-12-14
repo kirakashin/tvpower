@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Cryptography.X509Certificates;
@@ -17,6 +18,8 @@ namespace TvPower.Core
     {
         public const int Port = 6466;
         public const int KeyPower = 26;
+        /// <summary>What newer Remote Service versions report as the app in front, whatever is really on screen.</summary>
+        public const string RemoteServiceApp = "com.google.android.tv.remote.service";
 
         // PING | KEY | IME | POWER | VOLUME | APP_LINK; IME is what makes the TV report the app in front.
         const int WantedFeatures = 1 | 2 | 4 | 32 | 64 | 512;
@@ -129,7 +132,34 @@ namespace TvPower.Core
             }
         }
 
-        static readonly bool Trace = Environment.GetEnvironmentVariable("TVPOWER_TRACE") == "1";
+        // TVPOWER_TRACE=1: each message from the TV with a timestamp; =2: also its fields.
+        static readonly string TraceLevel = Environment.GetEnvironmentVariable("TVPOWER_TRACE") ?? "";
+        static readonly bool Trace = TraceLevel == "1" || TraceLevel == "2";
+        static readonly bool TraceFields = TraceLevel == "2";
+
+        static void DumpFields(System.Collections.Generic.List<ProtoField> fields, string indent)
+        {
+            foreach (var g in fields)
+            {
+                if (g.Data == null)
+                {
+                    Console.Error.WriteLine($"{indent}{g.Number}: {g.Value}");
+                    continue;
+                }
+                string text = g.Text;
+                bool printable = text.Length > 0 && text.All(ch => !char.IsControl(ch) && ch != '�');
+                System.Collections.Generic.List<ProtoField> inner = null;
+                try { inner = Proto.Read(g.Data); } catch (Exception) { }
+                if (printable || inner == null || inner.Count == 0)
+                    Console.Error.WriteLine($"{indent}{g.Number}: \"{text}\"");
+                else
+                {
+                    Console.Error.WriteLine($"{indent}{g.Number}: {{");
+                    DumpFields(inner, indent + "  ");
+                    Console.Error.WriteLine($"{indent}}}");
+                }
+            }
+        }
         readonly System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
 
         void Handle(System.Collections.Generic.List<ProtoField> msg)
@@ -137,6 +167,7 @@ namespace TvPower.Core
             foreach (var f in msg)
             {
                 if (Trace) Console.Error.WriteLine($"[{clock.ElapsedMilliseconds,5} ms] {DateTime.Now:HH:mm:ss.fff} message {f.Number}");
+                if (TraceFields && f.Data != null) DumpFields(f.Fields, "    ");
                 switch (f.Number)
                 {
                     case 1: // remote_configure: the TV's features and identity; answer with ours

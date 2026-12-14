@@ -45,7 +45,8 @@ library [androidtvremote2](https://github.com/tronikos/androidtvremote2).
 5. Pair: run `tvpower pair` and type the code the TV shows.
 6. Check the HDMI input app: with the PC on screen run `tvpower status`. If `current_app` is not
    `com.mediatek.wwtv.tvcenter`, add `pc_app=<that value>` to `tvpower.conf`. Without the right value the TV is
-   never switched off (it looks like an app is in front).
+   never switched off (it looks like an app is in front). If it is `com.google.android.tv.remote.service`, leave
+   `pc_app` alone: see [What may differ](#what-may-differ).
 7. Put a shortcut to `tvwatch.exe` into the Startup folder (`Win+R`, `shell:startup`) and start it once by hand.
    `tvwatch.log` in the folder should say `started (C#, event-driven)`.
 
@@ -69,7 +70,7 @@ other Android key code as a number.
 
 Exit codes: 0 done, 1 failed (worth retrying), 2 bad arguments or `tvpower.conf`, 3 pairing needed (the TV does
 not know this client, or presents a different certificate).
-`set TVPOWER_TRACE=1` prints every message from the TV with a timestamp.
+`set TVPOWER_TRACE=1` prints every message from the TV with a timestamp; `=2` also its contents.
 
 ## tvpower.conf
 
@@ -114,6 +115,10 @@ Measured on the Haier only:
 - Deep standby and Wake-on-LAN: some TVs never go into deep standby, some do not wake from Wake-on-LAN over Wi-Fi.
   If `on` fails after a long standby, check whether the TV has a "wake on network" or "networked standby" setting.
 - The HDMI input app (`pc_app`): MediaTek TVs report `com.mediatek.wwtv.tvcenter`; others will differ.
+- Android TV Remote Service 7.1 (it updates itself from Google Play) reports itself,
+  `com.google.android.tv.remote.service`, instead of the app in front. tvpower then cannot tell whether an HDMI
+  input is on screen and switches the TV off anyway when it leaves the layout; the log says
+  `app in front unknown`.
 - Timing on the Haier: Windows needs ~4 s to set a layout that adds the sleeping TV, tvpower ~0.4 s to press
   POWER, and the TV 6–9 s to wake and pick up the HDMI signal.
 

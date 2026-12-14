@@ -10,7 +10,7 @@ TV and preferences go in `CLAUDE.local.md` (git-ignored), not here.
 | Path | What |
 |---|---|
 | `src/Watch/Program.cs` | `tvwatch.exe`, WinExe, no visible window. Hidden top-level window waits for `WM_DISPLAYCHANGE` (no polling), rereads the layout on timers (700/1500/3000/6000 ms, plus up to 3 extra reads), needs two equal reads, then runs `tvpower.exe on` / `off-pc` on a worker thread (3 attempts, 60 s kill: `on` may wait 20 s for Wake-on-LAN before connecting). A failed switch is posted back (`WM_APP+1`) and reverts `state`. Single instance: mutex `Local\tvwatch`. Exits at start without `tv_edid`. |
-| `src/Cli/Program.cs` | `tvpower.exe`: `monitors`, `status`, `on`, `off`, `off-pc`, `key`, `pair [--code-file F]`. Exit 0 done, 1 failed (retryable), 2 usage or `tvpower.conf` (`ConfigException`), 3 needs pairing. `monitors` works without (or with a broken) `tvpower.conf`. |
+| `src/Cli/Program.cs` | `tvpower.exe`: `monitors`, `status`, `on`, `off`, `off-pc`, `key`, `pair [--code-file F]`. Exit 0 done, 1 failed (retryable), 2 usage or `tvpower.conf` (`ConfigException`), 3 needs pairing. `monitors` works without (or with a broken) `tvpower.conf`. `off-pc` switches off when the app in front is `pc_app` or unknown (Remote Service 7.1 reports `com.google.android.tv.remote.service`), leaves the TV on for any other app. |
 | `src/Core/TvRemote.cs` | Android TV Remote protocol v2 session, port 6466. Reader thread answers `remote_configure` (1), `remote_set_active` (2), pings (8→9); `remote_start` (40) = power state; `remote_ime_key_inject` (20) app_info.app_package = app in front. Keys: field 10. |
 | `src/Core/Pairing.cs` | Pairing ("polo"), port 6467; secret = SHA-256(client n, e, server n, e, code[2..6]). |
 | `src/Core/Tls.cs` | TLS with `client.pfx`; TV certificate pinned in `tv-server.cer` (written by pairing; TOFU if missing). Handshake/read failures: network → `IOException` (exit 1), TLS refusal or pin mismatch → `NeedPairingException` (exit 3). |
@@ -39,4 +39,4 @@ comparing files does not show which one changed.
   someone is using.
 - Running a second `tvwatch.exe` (e.g. from `bin/Release`) with a valid `tvpower.conf` makes it a real watcher
   next to an installed one; it switches the TV on layout changes.
-- `set TVPOWER_TRACE=1` prints each message from the TV with a timestamp (stderr).
+- `set TVPOWER_TRACE=1` prints each message from the TV with a timestamp (stderr); `=2` also its fields.
